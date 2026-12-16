@@ -1,0 +1,10 @@
+[project]
+name = "practice-desk"
+version = "1.0.0"
+description = "Document intelligence for accounting practices"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"
