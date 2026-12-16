@@ -8,18 +8,32 @@ Document intelligence for accounting practices. A firm creates a workspace per c
 
 Firms are isolated from each other, and inside a firm each client workspace is isolated: accountants see only the clients they are assigned to, client users see only their own workspace.
 
-**Live demo:** https://practice-desk-production-213c301e.up.railway.app · Demo logins are in the submission form, not in this repository.
+**Live demo:** https://practice-desk-production-213c301e.up.railway.app
+
+### Demo accounts
+
+All five use the same password, which is given in the submission form (it is not stored in this repository).
+
+| Email | Person | Firm | Role | Can open |
+|---|---|---|---|---|
+| owner@harbourfinch.test | Mira Shah | Harbour & Finch | Owner | All three clients, and the firm page (clients, accountant assignments, invites) |
+| asha@harbourfinch.test | Asha Rao | Harbour & Finch | Accountant | Juniper Transit and Meridian Venue Works |
+| dev@harbourfinch.test | Dev Malik | Harbour & Finch | Accountant | Sandbox only, so Juniper and Meridian links are refused |
+| accounts@junipertransit.test | Juniper Accounts | Harbour & Finch | Client user | Juniper Transit only (upload and chat) |
+| owner@lakesideledger.test | Ravi Iyer | Lakeside Ledger | Owner | Cedar Fulfilment only; a different firm |
+
+Anyone can also sign up to create a new, empty practice.
 
 ## Try it (demo walkthrough)
 
-1. Log in as the Harbour & Finch owner. Open **Juniper Transit**.
+1. Log in as the Harbour & Finch owner (`owner@harbourfinch.test`). Open **Juniper Transit**.
 2. Ask: *Who supplied our steel stock, timber and safety shoes?* Click a citation number: the page opens on the right with the box highlighted.
 3. Open **02_timber_handwritten_scan.pdf**: the totals check shows the printed total is 75.00 more than rows plus tax. Nothing is "fixed". The Warnings tab lists the unreadable scribble and a low-confidence cell.
 4. Switch client to **Meridian Venue Works** (top bar). Ask: *Who supplied our steel, who manufactured it, and what GSTIN belongs to the manufacturer?* The seller, the manufacturer and the registrant's GSTIN come from different documents and are kept apart.
 5. Open **Sandbox** and upload `fixtures/04_OCR_And_Recovery/corrupted_invoice_expected_failure.pdf` together with `01_text_invoice.pdf`: one fails at "reading" with the reason, the other becomes ready. With demo faults on, choose "simulate a temporary fault in indexing" to watch an automatic retry in the document's History tab.
 6. Upload the same file twice: the second upload returns the existing document.
-7. Log in as an accountant assigned only to Sandbox and paste a Juniper URL: "Client workspace not found."
-8. The Lakeside Ledger owner (another firm) sees only **Cedar Fulfilment**. Ask: *What is the claim deadline for a delayed temperature-controlled shipment?* The answer is 14 calendar days from Schedule C (page 13), shown against the 30-day standard rule it overrides.
+7. In a second browser window, log in as `dev@harbourfinch.test` (assigned only to Sandbox) and paste a Juniper URL: "Client workspace not found."
+8. The Lakeside Ledger owner (`owner@lakesideledger.test`, another firm) sees only **Cedar Fulfilment**. Ask: *What is the claim deadline for a delayed temperature-controlled shipment?* The answer is 14 calendar days from Schedule C (page 13), shown against the 30-day standard rule it overrides.
 
 ## Run it locally
 
