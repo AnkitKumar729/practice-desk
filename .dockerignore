@@ -1,0 +1,12 @@
+.venv
+.pgdata
+.env
+.git
+.models
+**/node_modules
+web/dist
+tests
+eval
+HLD
+LLD
+**/__pycache__
