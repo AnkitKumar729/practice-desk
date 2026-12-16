@@ -8,7 +8,7 @@ Document intelligence for accounting practices. A firm creates a workspace per c
 
 Firms are isolated from each other, and inside a firm each client workspace is isolated: accountants see only the clients they are assigned to, client users see only their own workspace.
 
-**Live demo:** _added after deployment_ · Demo logins are in the submission form, not in this repository.
+**Live demo:** https://practice-desk-production-213c301e.up.railway.app · Demo logins are in the submission form, not in this repository.
 
 ## Try it (demo walkthrough)
 
@@ -39,6 +39,10 @@ set -a; . ./.env; set +a
 Open http://localhost:8077. For front-end work, `cd web && npm run dev` serves on port 5190 and forwards `/api` to 8077.
 
 Without `GROQ_API_KEY` everything works except written answers: questions return the ranked evidence instead.
+
+## Deployment (Railway)
+
+Three services from this repository: **Postgres** (Railway's PostgreSQL template, which includes pgvector), **web** (the Dockerfile as is, health check `/ping`, public domain) and **worker** (same image, start command `sh -c "python -m app.seed; exec python -m app.worker"`; the seed skips firms that already exist). Settings are the variables in `.env.example`, with `COOKIE_SECURE=1`; the worker needs only `DATABASE_URL` and `SEED_PASSWORD`. Measured peak memory: worker about 500 MB while reading a scan.
 
 ## Tests and evaluation
 
