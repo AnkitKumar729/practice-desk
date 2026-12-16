@@ -14,10 +14,27 @@ def test_statements_with_unsupported_numbers_or_citations_are_dropped():
         {"text": "The timber supplier's GSTIN is 05DEMOX0205T1ZX.", "evidence": ["E2"], "kind": "fact"},
         {"text": "The deadline is 30 days.", "evidence": ["E1"], "kind": "fact"},
         {"text": "The GSTIN is 05DEMOX0205T1ZX.", "evidence": ["E9"], "kind": "fact"},
+        {"text": "The 14 calendar days apply (E1, E2).", "evidence": ["E1", "E2"], "kind": "conflict"},
         {"text": "The manufacturer's GSTIN is not printed in these documents.", "evidence": [], "kind": "missing"},
     ], ITEMS)
-    assert [s["text"][:12] for s in kept] == ["A remedy req", "The timber s", "The manufact"]
+    assert [s["text"][:12] for s in kept] == ["A remedy req", "The timber s", "The 14 calen", "The manufact"]
     assert len(dropped) == 2
+    assert kept[2]["text"] == "The 14 calendar days apply."
+
+
+def test_a_clause_referenced_by_a_cited_clause_is_always_shown():
+    items = [{"id": "E1", "document_id": 7, "page": 13, "section": "13. Schedule C > 13.2 Operative requirement",
+              "text": "13.2 Operative requirement Requests must arrive within 14 calendar days. "
+                      "This specific rule overrides the standard shipment deadline in Section 01. Other text."},
+             {"id": "E2", "document_id": 7, "page": 1, "section": "01. Scope > 1.2 Operative requirement",
+              "via": "Referenced by 13. Schedule C > 13.2 Operative requirement",
+              "text": "1.2 Operative requirement Standard requests must arrive within 30 calendar days. More text."}]
+    fact = {"text": "The deadline is 14 calendar days.", "kind": "fact", "evidence": ["E1"]}
+    kept = answer.add_referenced([fact], items)
+    assert kept[1]["kind"] == "reference" and kept[1]["evidence"] == ["E1", "E2"]
+    assert "overrides the standard shipment deadline in Section 01." in kept[1]["text"] and "30 calendar days" in kept[1]["text"]
+    both = {"text": "1.2 sets 30 days but 13.2 overrides it.", "kind": "conflict", "evidence": ["E1", "E2"]}
+    assert answer.add_referenced([fact, both], items) == [fact, both]  # already shown by the model
 
 
 def fake_llm(statements, status="answered"):

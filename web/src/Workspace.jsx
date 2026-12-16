@@ -201,6 +201,7 @@ function Answer({ a, onCite }) {
             <li key={i} className={s.kind}>
               {s.kind === "conflict" && <strong>Conflict: </strong>}
               {s.kind === "missing" && <strong>Not found: </strong>}
+              {s.kind === "reference" && <strong>Referenced clause: </strong>}
               {s.text} {s.evidence.map(cite)}
             </li>
           ))}

@@ -4,7 +4,7 @@
 
 It signs up two fresh firms, uploads the demo files through the API, waits for processing,
 then checks extraction, search, answers, reuse, failure handling and isolation.
-Results are written to eval/RESULTS.md. Uses about 10 language-model calls.
+Results are written to eval/RESULTS.md. Uses about 11 language-model calls.
 """
 import argparse
 import secrets
@@ -149,10 +149,11 @@ def main():
 
     # 6-10: answers
     a = ask(owner, spaces["Cedar"], "What is the claim deadline for a delayed temperature-controlled shipment? "
-                                    "Does the service notice state a different deadline?")
+                                    "Does the service notice state a different deadline, or does the agreement supply it?")
     ok = in_evidence(a, "agreement", "14 calendar days") and in_evidence(a, "agreement", "30")
     if a["mode"] == "answer":
-        ok = ok and "14" in said(a) and cites(a, "agreement", "14 calendar days")
+        # the 30-day rule it overrides must be shown, not hidden
+        ok = ok and "14" in said(a) and "30" in said(a) and cites(a, "agreement", "14 calendar days")
     check("6. Cedar deadline across documents", "Cedar: claim deadline question",
           "14 calendar days (agreement p.13) overrides the 30-day standard; the notice states none",
           said(a)[:300] or a["answer"][:200], ok, mode_note(a))
@@ -235,6 +236,17 @@ def main():
                        f"/api/ws/{spaces['Juniper']}/search?q=steel")]
     check("15. Isolation", "Juniper URLs opened by an unassigned colleague and by another firm", "404 for every request",
           f"status codes {codes}", all(c == 404 for c in codes))
+
+    # 16: one firm's processing does not block another firm's questions
+    other_ws = outsider.post(f"/api/firms/{outsider.get('/api/me')['firms'][0]['id']}/workspaces", json={"name": "Busy"})["id"]
+    busy = upload(outsider, other_ws, [FIXTURES / "01_Juniper_Transit" / "02_timber_handwritten_scan.pdf"])[0]
+    a = ask(owner, spaces["Juniper"], "What GSTIN is listed for the timber supplier?")
+    status = outsider.get(f"/api/ws/{other_ws}/documents/{busy['document_id']}")["status"]
+    found = "05DEMOX0205T1ZX" in (said(a) if a["mode"] == "answer" else " ".join(e["text"] for e in a["evidence"]))
+    check("16. Query during another firm's upload", "other firm uploads a 2-page scan; Juniper asks the timber GSTIN",
+          "answer with 05DEMOX0205T1ZX while the other firm's file is still queued or processing",
+          f"GSTIN found: {found}; other firm's file was {status} when the answer came back",
+          found and status in ("queued", "processing"), mode_note(a))
     write(base)
 
 
@@ -248,6 +260,15 @@ def write(base):
     clean = lambda s: str(s).replace("|", "/").replace("\n", " ")
     lines += [f"| {clean(r['name'])} | {clean(r['input'])} | {clean(r['expected'])} | {clean(r['observed'])} | {r['result']} | {clean(r['note'])} |"
               for r in results]
+    lines += ["", "## Notes", "",
+              "- **Reuse (check 14).** A written answer is stored under a key made of the firm, the client workspace, the question, "
+              "the document filter, the last two turns, the workspace's index version and the retrieval, prompt and model versions. "
+              "A new ready document raises the index version in the same transaction that makes it searchable, so the next ask "
+              "misses the old entry and is computed fresh. A duplicate upload changes nothing, so reuse is correct. Entries live "
+              "24 hours, at most 200 per workspace; evidence-only answers are never stored.",
+              "- **Limitation to address next.** Extraction is rule-based: an invoice whose layout the rules do not recognise comes "
+              "back with missing fields (null), not wrong ones. The next step is a language-model fallback for missing fields only, "
+              "checked against the page text the same way answers are.", ""]
     (ROOT / "eval" / "RESULTS.md").write_text("\n".join(lines) + "\n")
     print(f"\n{passed}/{len(results)} passed. Written to eval/RESULTS.md")
 

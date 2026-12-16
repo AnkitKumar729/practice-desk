@@ -49,7 +49,7 @@ TEST_DATABASE_URL=postgresql://localhost/desk_test .venv/bin/python -m pytest
 ```
 
 - `tests/` (38 tests, real Postgres, no network): every `/api/ws` route checked as anonymous, unassigned colleague, other firm and other client; IDs from another workspace; invites; duplicates including parallel uploads; every job transition, retries, lease takeover, late-worker writes refused, fair order across firms; extraction values on all demo files; answer verification; reuse and its invalidation.
-- `eval/run_eval.py` signs up fresh firms on any deployment, uploads the demo files through the API and runs 15 end-to-end checks. Latest results: [eval/RESULTS.md](eval/RESULTS.md).
+- `eval/run_eval.py` signs up fresh firms on any deployment, uploads the demo files through the API and runs 16 end-to-end checks. Latest results: [eval/RESULTS.md](eval/RESULTS.md).
 
 ## Design in short
 
