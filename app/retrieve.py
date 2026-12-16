@@ -45,7 +45,8 @@ from scope s left join kw using (id) left join ve using (id)
 where kw.r is not null or ve.r is not null
 order by score desc, s.id limit 150"""
 
-DOC_INFO = "select id, filename, doc_type from documents where id = any(%s) and workspace_id = %s"
+# The title line ("TAX INVOICE ... NST-441 | 02 DEC 2026") tells the model which document a passage belongs to.
+DOC_INFO = "select id, filename, doc_type, extraction->>'title' as title from documents where id = any(%s) and workspace_id = %s"
 
 
 def search(c, firm, ws, question: str, document_id=None, k: int = 8, per_doc_first: int = 5) -> list[dict]:
@@ -138,20 +139,22 @@ def evidence(c, firm, ws, question: str, document_id=None) -> list[dict]:
     items = []
     for i, h in enumerate(hits):
         items.append({"kind": h["kind"], "chunk_id": h["id"], "document_id": str(h["document_id"]),
-                      "filename": docs[h["document_id"]]["filename"], "page": h["page_no"], "section": h["section"],
+                      "filename": docs[h["document_id"]]["filename"], "title": docs[h["document_id"]]["title"],
+                      "page": h["page_no"], "section": h["section"],
                       "text": h["text"], "bbox": h["bbox"], "score": round(float(h["score"]), 5),
                       "keyword_rank": h["keyword_rank"], "meaning_rank": h["meaning_rank"], "via": h.get("via"),
                       "context": parent_section(c, h) if i < 3 else None})
     used = {it["chunk_id"] for it in items}
     for p in parties:
-        if p["chunk_id"] in used and p["role"] != "manufacturer":
+        if p["chunk_id"] in used and p["role"] not in ("manufacturer", "registrant"):
             continue  # the party box is already cited as a passage
         label = {"seller": "Seller (supplier / billed from)", "buyer": "Bill-to party", "consignee": "Consignee (ship to)",
-                 "manufacturer": "Manufacturer named on this document", "registrant": "GST registrant",
+                 "manufacturer": "Manufacturer named on this document", "registrant": "GST registrant (registration record)",
                  "register_entry": "Register row"}[p["role"]]
-        text = f"{label}: {p['name']}" + (f"; GSTIN printed with it: {p['gstin']}" if p["gstin"] else "; no GSTIN printed with this party")
+        text = f"{label}: {p['name']}" + (f"; GSTIN printed with it: {p['gstin']}" if p["gstin"] else "; no GSTIN printed next to this name on this document")
         items.append({"kind": "party", "role": p["role"], "chunk_id": p["chunk_id"], "document_id": str(p["document_id"]),
-                      "filename": p["filename"], "page": p["page_no"], "section": "", "text": text, "bbox": p["bbox"],
+                      "filename": p["filename"], "title": docs[p["document_id"]]["title"], "page": p["page_no"],
+                      "section": "", "text": text, "bbox": p["bbox"],
                       "anchor": p["source_text"], "score": None, "keyword_rank": None, "meaning_rank": None, "via": None,
                       "context": None})
     for n, it in enumerate(items, 1):
